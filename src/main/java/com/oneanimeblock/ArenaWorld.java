@@ -165,7 +165,9 @@ public class ArenaWorld implements Deathmatch.Arena {
                 for (int y = FIRST; y < design.sizeY(); y++) {
                     BlockState want = design.at(x, y, z);
                     if ((!want.isAir() || y + LOW >= STAND) && level().getBlockState(new BlockPos(x + EDGE, y + LOW, z + EDGE)) != want) {
-                        wrong++;
+                        if (wrong++ < 20) {
+                            LOG.info("Differs at {} {} {}: {} instead of {}", x + EDGE, y + LOW, z + EDGE, level().getBlockState(new BlockPos(x + EDGE, y + LOW, z + EDGE)), want);
+                        }
                     }
                 }
             }
