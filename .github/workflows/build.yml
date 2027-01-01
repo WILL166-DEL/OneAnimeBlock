@@ -1,0 +1,38 @@
+# Builds the mod on every push. Each push to main also puts the .jar under "Releases".
+name: build
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.8'
+      - name: build
+        run: gradle build --stacktrace
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: one-anime-block-legends
+          path: build/libs/*.jar
+          if-no-files-found: error
+      - name: publish the jar under Releases
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "One Anime Block: Legends Edition $tag" --notes "For Minecraft 1.20.1 with Forge. Needs Legends: Anime, Legends Mod: Core and AzureLib."
+          gh release upload "$tag" build/libs/*.jar --clobber
