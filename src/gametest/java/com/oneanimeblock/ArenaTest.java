@@ -50,6 +50,8 @@ public class ArenaTest {
         Deathmatch match = OneAnimeBlock.match();
         ArenaWorld arena = OneAnimeBlock.arena();
         check(arena.level() != null, "the arena dimension exists");
+        // Plants, snow and grass change 100 times faster than normal, to show what would change over time
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "gamerule randomTickSpeed 300");
         ServerPlayer a = join(server, "Aki"), b = join(server, "Ben"), c = join(server, "Cho");
         b.setGameMode(GameType.CREATIVE);
         a.getInventory().add(new ItemStack(Items.DIAMOND_SWORD));
