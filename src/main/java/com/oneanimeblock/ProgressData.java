@@ -7,11 +7,15 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 /** Saves {@link Progress} in the world folder, in data/one_anime_block.dat. */
 public class ProgressData extends SavedData {
     public final Progress progress = new Progress();
+    /** Where the fighters of a deathmatch came from, so they get home even after a crash. */
+    public final Map<String, CompoundTag> homes = new HashMap<>();
 
     public static ProgressData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(ProgressData::load, ProgressData::new, "one_anime_block");
@@ -31,6 +35,9 @@ public class ProgressData extends SavedData {
         p.wait = tag.getInt("wait");
         p.radius = tag.getInt("radius");
         p.warned = tag.getBoolean("warned");
+        p.matchIn = tag.contains("match_in") ? tag.getInt("match_in") : -1;
+        CompoundTag homes = tag.getCompound("homes");
+        homes.getAllKeys().forEach(id -> data.homes.put(id, homes.getCompound(id)));
         read(tag, "seen_anime", p.seenAnime);
         read(tag, "seen_core", p.seenCore);
         return data;
@@ -50,6 +57,10 @@ public class ProgressData extends SavedData {
         tag.putInt("wait", p.wait);
         tag.putInt("radius", p.radius);
         tag.putBoolean("warned", p.warned);
+        tag.putInt("match_in", p.matchIn);
+        CompoundTag away = new CompoundTag();
+        homes.forEach(away::put);
+        tag.put("homes", away);
         tag.put("seen_anime", write(p.seenAnime));
         tag.put("seen_core", write(p.seenCore));
         return tag;

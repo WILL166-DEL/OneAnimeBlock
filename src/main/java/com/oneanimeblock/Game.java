@@ -143,6 +143,18 @@ public class Game {
         say(message, "light_purple");
     }
 
+    /** Random Legends items for the winner of a deathmatch. Empty when no Legends mod is installed. */
+    public List<String> prizes(int amount) {
+        List<String> items = new ArrayList<>();
+        for (int i = 0; i < amount; i++) {
+            String item = legendsItem();
+            if (item != null) {
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
     public String status() {
         return arc().name() + ", " + p.count + " / " + arc().length() + ". Total breaks: " + p.total + ". Block at " + p.at();
     }

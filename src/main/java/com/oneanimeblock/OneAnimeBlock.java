@@ -8,14 +8,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -40,6 +46,8 @@ public class OneAnimeBlock {
     private final Random random = new Random();
     private static LegendsItems found;
     private static Settings foundWith;
+    private static ArenaWorld arena;
+    private static Deathmatch match;
 
     public OneAnimeBlock() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ModSettings.SPEC);
@@ -73,6 +81,93 @@ public class OneAnimeBlock {
         return ProgressData.get(server).progress;
     }
 
+    // ------------------------------------------------------------ the deathmatch
+
+    @SubscribeEvent
+    public void onServerStarted(ServerStartedEvent event) {
+        MinecraftServer server = event.getServer();
+        arena = new ArenaWorld(server, amount -> game(server).prizes(amount));
+        match = new Deathmatch(progress(server), arena);
+    }
+
+    @SubscribeEvent
+    public void onServerStopped(ServerStoppedEvent event) {
+        arena = null;
+        match = null;
+    }
+
+    public static Deathmatch match() {
+        return match;
+    }
+
+    public static ArenaWorld arena() {
+        return arena;
+    }
+
+    private static boolean inArena(Object level) {
+        return level instanceof ServerLevel server && server.dimension() == ArenaWorld.DIMENSION;
+    }
+
+    /** Losing in the arena is not a real death: no death screen, and nothing is dropped or lost. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onDefeat(LivingDeathEvent event) {
+        if (match != null && event.getEntity() instanceof ServerPlayer player && match.takesPart(player.getStringUUID())) {
+            event.setCanceled(true);
+            Entity by = event.getSource().getEntity();
+            match.defeated(player.getStringUUID(), by == null || by == player ? null : by.getName().getString());
+        }
+    }
+
+    /** Nobody gets hurt before "FIGHT!" or after the end. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onHurt(LivingAttackEvent event) {
+        if (match != null && event.getEntity() instanceof ServerPlayer player) {
+            String id = player.getStringUUID();
+            if (match.takesPart(id) && !match.fighting(id)) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (match != null) {
+            match.left(event.getEntity().getStringUUID());
+        }
+    }
+
+    /** Somebody who left during a match, or whose game crashed, goes home when they come back. */
+    @SubscribeEvent
+    public void onReturn(PlayerEvent.PlayerLoggedInEvent event) {
+        String id = event.getEntity().getStringUUID();
+        if (arena != null && event.getEntity() instanceof ServerPlayer player && ProgressData.get(player.getServer()).homes.containsKey(id)) {
+            arena.home(id);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onArenaBreak(BlockEvent.BreakEvent event) {
+        if (inArena(event.getLevel()) && !event.getPlayer().isCreative()) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onArenaPlace(BlockEvent.EntityPlaceEvent event) {
+        if (inArena(event.getLevel()) && !(event.getEntity() instanceof Player player && player.isCreative())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onArenaExplosion(ExplosionEvent.Detonate event) {
+        if (inArena(event.getLevel())) {
+            event.getAffectedBlocks().clear();
+        }
+    }
+
+    // ------------------------------------------------------------ the One Block
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
@@ -91,8 +186,20 @@ public class OneAnimeBlock {
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent event) {
         MinecraftServer server = event.getServer();
-        if (event.phase == TickEvent.Phase.END && server.getTickCount() % 20 == 0 && progress(server).on) {
-            game(server).repair();
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (match != null) {
+            match.tick();
+        }
+        if (server.getTickCount() % 20 == 0) {
+            if (match != null) {
+                match.second(ModSettings.read());
+                ProgressData.get(server).setDirty();
+            }
+            if (progress(server).on) {
+                game(server).repair();
+            }
         }
     }
 
@@ -137,6 +244,16 @@ public class OneAnimeBlock {
             .then(command("legends", true, (source, game) -> game.dropLegends(1, "Test drop: one Legends item.")))
             .then(command("wave", true, (source, game) -> game.wave()))
             .then(command("nextarc", true, (source, game) -> game.nextArc()))
+            .then(Commands.literal("deathmatch")
+                .then(command("start", false, (source, game) -> {
+                    if (!match.start()) {
+                        game.say("A deathmatch is already running.", "red");
+                    }
+                }))
+                .then(command("stop", false, (source, game) -> {
+                    match.stop(ModSettings.read());
+                    game.say("The clock for the next deathmatch starts again.", "green");
+                })))
             .then(command("list", false, (source, game) -> {
                 LegendsItems items = legends(ModSettings.read());
                 LOG.info("Anime items: {}", items.anime());

@@ -8,9 +8,29 @@ group = 'com.oneanimeblock'
 base { archivesName = "one-anime-block-legends-${minecraft_version}" }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+sourceSets {
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: minecraft_version
     copyIdeResources = true
+    runs {
+        // Plays the tests in src/gametest inside a real Minecraft server: gradle runGameTestServer
+        gameTestServer {
+            workingDirectory project.file('run-test')
+            property 'forge.enabledGameTestNamespaces', 'one_anime_block'
+            mods { one_anime_block { sources sourceSets.main, sourceSets.gametest } }
+        }
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation, minecraft
+    gametestRuntimeOnly.extendsFrom runtimeOnly
 }
 
 dependencies {

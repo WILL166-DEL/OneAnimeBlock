@@ -10,6 +10,8 @@ public class Progress {
     public int x, y, z;
     public int total, count, arc, wait, radius;
     public boolean warned;
+    /** Seconds until the next deathmatch. Below 0 the clock is not running yet. */
+    public int matchIn = -1;
     public final Set<String> seenAnime = new LinkedHashSet<>();
     public final Set<String> seenCore = new LinkedHashSet<>();
 

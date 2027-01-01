@@ -7,7 +7,7 @@ import java.util.List;
 /** The config file: config/one_anime_block-common.toml */
 public final class ModSettings {
     public static final ForgeConfigSpec SPEC;
-    private static final ForgeConfigSpec.IntValue LEGENDS_CHANCE, LEGENDS_MAX_WAIT, ANIME_SHARE, BOSS_ITEMS, BONUS_CHANCE, WAVE_EVERY, MAX_ENEMIES;
+    private static final ForgeConfigSpec.IntValue LEGENDS_CHANCE, LEGENDS_MAX_WAIT, ANIME_SHARE, BOSS_ITEMS, BONUS_CHANCE, WAVE_EVERY, MAX_ENEMIES, MATCH_MINUTES, MATCH_BORDER, MATCH_PRIZE;
     private static final ForgeConfigSpec.BooleanValue NO_REPEATS, WAVES, BOSSES, AUTO_START;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXTRA_MOD_IDS, NEVER_DROP;
 
@@ -31,6 +31,11 @@ public final class ModSettings {
         BOSSES = b.comment("A boss at the end of each arc").define("bosses", d.bosses());
         AUTO_START = b.comment("Start by itself in a new One Anime Block or The Void world").define("auto_start", d.autoStart());
         b.pop();
+        b.push("deathmatch");
+        MATCH_MINUTES = b.comment("Minutes of play between deathmatches. 0 turns them off, and /oneblock deathmatch start still works").defineInRange("minutes", d.matchMinutes(), 0, 100000);
+        MATCH_BORDER = b.comment("Seconds the border needs to close").defineInRange("border_seconds", d.matchBorderSeconds(), 10, 3600);
+        MATCH_PRIZE = b.comment("Legends items the winner gets").defineInRange("prize_items", d.matchPrize(), 0, 36);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -40,6 +45,7 @@ public final class ModSettings {
     public static Settings read() {
         return new Settings(LEGENDS_CHANCE.get(), LEGENDS_MAX_WAIT.get(), ANIME_SHARE.get(), BOSS_ITEMS.get(), NO_REPEATS.get(),
             BONUS_CHANCE.get(), WAVES.get(), BOSSES.get(), WAVE_EVERY.get(), MAX_ENEMIES.get(), AUTO_START.get(),
-            List.copyOf(EXTRA_MOD_IDS.get()), List.copyOf(NEVER_DROP.get()));
+            List.copyOf(EXTRA_MOD_IDS.get()), List.copyOf(NEVER_DROP.get()),
+            MATCH_MINUTES.get(), MATCH_BORDER.get(), MATCH_PRIZE.get());
     }
 }
