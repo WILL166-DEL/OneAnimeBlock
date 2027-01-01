@@ -10,7 +10,7 @@ GitHub builds it after every change.
 
 1. Open the **Actions** tab and wait for the green tick.
 2. Open **Releases** on the right side of the repository page.
-3. Download `one-anime-block-legends-1.20.1-1.0.0.jar`.
+3. Download `one-anime-block-legends-1.20.1-1.1.0.jar`.
 
 ## Mods you need
 
@@ -28,6 +28,19 @@ On a server, friends need the three Legends mods. This mod itself is only requir
 
 Create a world and set **World Type** to **One Anime Block**. The island starts when you join. In any other world, stand where you want the block and type `/oneblock start`.
 
+## The deathmatch
+
+After every 30 minutes of play, all players are taken to the **Celestial Colosseum**. Everyone starts on a white ring, and the border closes in on the glowing star circle in the middle.
+
+- **Ember zone:** lava under glass, ruined pillars, a giant sword
+- **Frost zone:** ice crystals to hide behind
+- **Sakura zone:** cherry trees, a pond with a red bridge, a shrine
+- **Neon zone:** dark towers, light strips and a big screen
+
+Nobody loses items. Whoever is defeated watches the rest. The last fighter wins 3 Legends items, and then everybody goes back to where they were. It needs two players. Alone, `/oneblock deathmatch start` gives you a practice round.
+
+The arena cannot be broken, and it is repaired before every match. In a world you already have, back it up first. The arena is added when you open the world with the new version.
+
 ## Commands (operators, or cheats on)
 
 | Command | What it does |
@@ -37,11 +50,13 @@ Create a world and set **World Type** to **One Anime Block**. The island starts 
 | `/oneblock legends` | Drops one Legends item, for testing |
 | `/oneblock wave` | Calls a group of enemies |
 | `/oneblock nextarc` | Finishes the current arc |
+| `/oneblock deathmatch start` | Starts a deathmatch in 10 seconds |
+| `/oneblock deathmatch stop` | Ends it, or restarts the 30 minute clock |
 | `/oneblock list` | Writes every item it can drop to `logs/latest.log` |
 
 ## Settings
 
-`config/one_anime_block-common.toml` appears after the first start. Every setting has an explanation.
+`config/one_anime_block-common.toml` appears after the first start. Every setting has an explanation. The deathmatch settings are the minutes between matches (0 turns them off), how long the border takes to close, and the size of the prize.
 
 ## Releasing a new version
 

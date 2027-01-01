@@ -84,6 +84,13 @@ public class ArenaTest {
             })
             .thenIdle(200)
             .thenExecute(() -> {
+                // This server runs faster than the clock that the border uses
+                try {
+                    Thread.sleep(8000);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+                arena.level().getWorldBorder().tick();
                 double now = arena.level().getWorldBorder().getSize();
                 check(now < 78, "the border closes in: " + now);
                 check(match.state() == Deathmatch.State.FIGHT, "two fighters go on");
